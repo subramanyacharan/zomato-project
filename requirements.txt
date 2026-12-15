@@ -3,4 +3,5 @@ pandas
 pyarrow
 python-dotenv
 pydantic
+requests
 groq

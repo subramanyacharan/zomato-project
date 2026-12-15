@@ -31,14 +31,19 @@ def _secret(name: str) -> str | None:
     return None
 
 
-def _resolve_model() -> str:
-    configured = os.getenv("GROQ_MODEL") or _secret("GROQ_MODEL") or DEFAULT_GROQ_MODEL
+def configured_groq_model() -> str:
+    raw = os.getenv("GROQ_MODEL") or _secret("GROQ_MODEL") or DEFAULT_GROQ_MODEL
+    configured = str(raw).strip().strip('"').strip("'")
     if configured in RETIRED_GROQ_MODELS:
         return DEFAULT_GROQ_MODEL
     return configured
 
 
-GROQ_MODEL = _resolve_model()
-GROQ_API_KEY = os.getenv("GROQ_API_KEY") or _secret("GROQ_API_KEY")
+def groq_api_key() -> str | None:
+    return os.getenv("GROQ_API_KEY") or _secret("GROQ_API_KEY")
+
+
+GROQ_MODEL = configured_groq_model()
+GROQ_API_KEY = groq_api_key()
 
 DEFAULT_TOP_N = 10
