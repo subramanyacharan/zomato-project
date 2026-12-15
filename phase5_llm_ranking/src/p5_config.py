@@ -14,13 +14,31 @@ RECOMMENDATIONS_DIR = OUTPUT_DIR / "recommendations"
 METADATA_DIR = OUTPUT_DIR / "metadata"
 
 GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
-GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
-import streamlit as st
-GROQ_API_KEY = os.getenv("GROQ_API_KEY")
-if not GROQ_API_KEY:
+# Shut down for developer accounts on 2026-08-16. Requests to these IDs 404.
+RETIRED_GROQ_MODELS = {"llama-3.3-70b-versatile", "llama-3.1-8b-instant"}
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
+
+
+def _secret(name: str) -> str | None:
     try:
-        GROQ_API_KEY = st.secrets["GROQ_API_KEY"]
-    except:
-        pass
+        import streamlit as st
+
+        value = st.secrets.get(name)
+        if value:
+            return str(value)
+    except Exception:
+        return None
+    return None
+
+
+def _resolve_model() -> str:
+    configured = os.getenv("GROQ_MODEL") or _secret("GROQ_MODEL") or DEFAULT_GROQ_MODEL
+    if configured in RETIRED_GROQ_MODELS:
+        return DEFAULT_GROQ_MODEL
+    return configured
+
+
+GROQ_MODEL = _resolve_model()
+GROQ_API_KEY = os.getenv("GROQ_API_KEY") or _secret("GROQ_API_KEY")
 
 DEFAULT_TOP_N = 10

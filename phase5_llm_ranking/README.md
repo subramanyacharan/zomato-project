@@ -20,7 +20,7 @@ This folder implements **Phase 5** from `Docs/Phase Wise Architecture.md`.
 
 - Provider: **Groq**
 - Endpoint: `https://api.groq.com/openai/v1/chat/completions`
-- Default model: `llama-3.3-70b-versatile`
+- Default model: `openai/gpt-oss-120b`
 
 ## Setup
 
@@ -39,7 +39,7 @@ $env:GROQ_API_KEY = "your_api_key_here"
 Optional custom model:
 
 ```powershell
-$env:GROQ_MODEL = "llama-3.1-8b-instant"
+$env:GROQ_MODEL = "openai/gpt-oss-120b"
 ```
 
 ## Run

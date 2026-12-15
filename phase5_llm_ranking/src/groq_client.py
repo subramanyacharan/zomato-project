@@ -1,4 +1,5 @@
 import json
+import re
 from typing import Any
 
 import requests
@@ -6,7 +7,15 @@ import requests
 from p5_config import GROQ_API_KEY, GROQ_API_URL, GROQ_MODEL
 
 
-def call_groq(prompt: str, timeout_seconds: int = 60) -> dict[str, Any]:
+def _extract_json(content: str) -> dict[str, Any]:
+    text = content.strip()
+    fenced = re.search(r"```(?:json)?\s*(.*?)```", text, flags=re.DOTALL | re.IGNORECASE)
+    if fenced:
+        text = fenced.group(1).strip()
+    return json.loads(text)
+
+
+def call_groq(prompt: str, timeout_seconds: int = 90) -> dict[str, Any]:
     if not GROQ_API_KEY:
         raise ValueError("GROQ_API_KEY is not set. Please set it before running Phase 5.")
 
@@ -17,6 +26,8 @@ def call_groq(prompt: str, timeout_seconds: int = 60) -> dict[str, Any]:
     payload = {
         "model": GROQ_MODEL,
         "temperature": 0.2,
+        "max_tokens": 4096,
+        "response_format": {"type": "json_object"},
         "messages": [
             {
                 "role": "system",
@@ -32,11 +43,17 @@ def call_groq(prompt: str, timeout_seconds: int = 60) -> dict[str, Any]:
     response = requests.post(
         GROQ_API_URL, headers=headers, json=payload, timeout=timeout_seconds
     )
-    response.raise_for_status()
+    if not response.ok:
+        detail = response.text.strip() or response.reason
+        raise RuntimeError(f"Groq API error {response.status_code}: {detail}")
+
     data = response.json()
-    content = data["choices"][0]["message"]["content"]
+    message = data["choices"][0]["message"]
+    content = message.get("content") or ""
+    if not str(content).strip():
+        raise ValueError("Groq response did not include JSON content.")
 
     try:
-        return json.loads(content)
+        return _extract_json(str(content))
     except json.JSONDecodeError as exc:
         raise ValueError(f"Groq response is not valid JSON: {content}") from exc
